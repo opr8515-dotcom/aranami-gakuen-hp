@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>荒波学園 公式サイト - 人間は荒波で鍛えられる。</title>
+    <!-- Tailwind CSSをCDNで読み込み -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* カスタムフォント設定 */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&display=swap');
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f7f7f7;
+            scroll-behavior: smooth;
+        }
+        .header-bg {
+            /* 荒波と深海をイメージしたカラー */
+            background: linear-gradient(135deg, #001f3f 0%, #004c8c 100%);
+        }
+        .anchor-icon {
+            /* 錨のアイコンにドロップシャドウで際立たせる */
+            filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+        }
+        .hero-bg-image {
+            /* 荒波のイメージ - 物理的な場所を排除し、精神的な荒波を表現 */
+            background-image: url('https://placehold.co/1200x800/0a3d62/ffffff?text=精神的な荒波');
+        }
+        /* ボタンの強調スタイル */
+        .contact-button {
+            padding: 1rem 2.5rem;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-radius: 9999px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease-in-out;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .contact-button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        /* Q&Aセクションの折りたたみパネルスタイル */
+        .faq-question {
+            cursor: pointer;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s;
+        }
+        .faq-question:hover {
+            background-color: #f1f1f1;
+        }
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-in-out, padding 0.4s ease-in-out;
+            padding: 0 1.5rem;
+        }
+        .faq-answer.open {
+            max-height: 500px; /* 任意の最大値 */
+            padding: 1rem 1.5rem 1.5rem 1.5rem;
+        }
+        .faq-answer-content {
+            border-left: 4px solid #3b82f6; /* Blue-500 */
+            padding-left: 1rem;
+            line-height: 1.8;
+            color: #4b5563; /* Gray-600 */
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <!-- Firebase SDKの読み込み (認証機能のみ) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firestoreのログレベルを設定
+        setLogLevel('debug');
+
+        // グローバル変数から設定を取得
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let userId = null;
+        let isAuthReady = false;
+
+        // Firebaseの初期化と認証
+        async function initializeFirebase() {
+            if (!firebaseConfig) {
+                console.error("Firebase config is missing.");
+                return;
+            }
+
+            const app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+            try {
+                if (initialAuthToken) {
+                    const userCredential = await signInWithCustomToken(auth, initialAuthToken);
+                    userId = userCredential.user.uid;
+                } else {
+                    const userCredential = await signInAnonymously(auth);
+                    userId = userCredential.user.uid;
+                }
+                isAuthReady = true;
+                console.log("Firebase initialized successfully. User ID:", userId);
+            } catch (error) {
+                console.error("Firebase authentication failed. Using random ID:", error);
+                userId = crypto.randomUUID(); 
+                isAuthReady = true;
+            }
+        }
+
+        // Q&Aのトグル機能
+        function setupFaqToggle() {
+            document.querySelectorAll('.faq-question').forEach(question => {
+                question.addEventListener('click', () => {
+                    const answer = question.nextElementSibling;
+                    const icon = question.querySelector('svg');
+                    
+                    // すべてのパネルを閉じる（アコーディオン動作）
+                    document.querySelectorAll('.faq-answer').forEach(ans => {
+                        if (ans !== answer && ans.classList.contains('open')) {
+                            ans.classList.remove('open');
+                            ans.previousElementSibling.querySelector('svg').classList.remove('rotate-180');
+                        }
+                    });
+
+                    // クリックされたパネルをトグル
+                    answer.classList.toggle('open');
+                    icon.classList.toggle('rotate-180');
+                });
+            });
+        }
+
+        // 初期化処理の実行とDOM操作の待機
+        window.onload = function () {
+            initializeFirebase();
+            setupFaqToggle();
+        }
+    </script>
+
+    <!-- ヘッダー / ナビゲーション (stickyで上部に固定) -->
+    <header class="header-bg text-white shadow-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-widest flex items-center">
+                <span class="anchor-icon mr-2 text-4xl">⚓</span>
+                荒波学園 公式サイト
+            </h1>
+            <!-- PC向けナビゲーションにQ&Aを追加 -->
+            <nav class="hidden md:block">
+                <ul class="flex space-x-4 text-sm lg:text-base font-medium">
+                    <li><a href="#greeting" class="hover:text-yellow-400 transition duration-300 p-2 rounded-lg">校長挨拶</a></li>
+                    <li><a href="#policy" class="hover:text-yellow-400 transition duration-300 p-2 rounded-lg">教育方針</a></li>
+                    <li><a href="#training" class="hover:text-yellow-400 transition duration-300 p-2 rounded-lg">訓練</a></li>
+                    <li><a href="#faq" class="hover:text-yellow-400 transition duration-300 p-2 rounded-lg">Q&A</a></li> <!-- Q&Aを追加 -->
+                    <li><a href="#recruit" class="hover:text-yellow-400 transition duration-300 p-2 rounded-lg">お申込み</a></li>
+                    <li><a href="#contact" class="hover:text-yellow-400 transition duration-300 p-2 rounded-lg">問合せ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- メインビジュアル / ヒーローセクション -->
+    <section class="relative h-96 md:h-screen flex items-center justify-center text-white bg-cover bg-center hero-bg-image">
+        <div class="absolute inset-0 bg-black opacity-60"></div>
+        <div class="z-10 text-center p-4">
+            <h2 class="text-5xl md:text-8xl font-black mb-6 leading-tight drop-shadow-xl">
+                人間は荒波で鍛えられる。
+            </h2>
+            <p class="text-xl md:text-3xl font-semibold mb-8 tracking-wider text-yellow-300">泣き言は、荒波に流せ。</p>
+            <a href="#recruit" class="inline-block bg-red-600 text-white hover:bg-red-700 text-xl font-bold py-3 px-8 rounded-full shadow-2xl transition duration-300 transform hover:scale-105">
+                入校のお申込みへ
+            </a>
+        </div>
+    </section>
+
+    <!-- 1. 校長挨拶セクション (中略) -->
+    <section id="greeting" class="py-16 md:py-24 bg-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h3 class="text-4xl font-extrabold text-center mb-12 text-blue-800">校長挨拶</h3>
+            <div class="bg-gray-100 p-8 rounded-xl shadow-lg border-t-4 border-red-600">
+                <div class="text-lg md:text-xl text-gray-700 space-y-6 italic">
+                    <p>この学園に来る者は、皆、迷い、弱さを抱えている。現代社会のぬるま湯に浸かり、自らの根性を見失った者たちだ。</p>
+                    <p>当学園は、優しさや慰めを与える場ではない。我々は、最先端の**デジタル指導**と**「オンライン空間」**という極限環境をもって、生徒たちを鍛え直す。嵐に耐え、飢えを凌ぎ、己の弱さに打ち勝つこと。それこそが、卒業後、社会のいかなる荒波にも立ち向かえる**「真の人間」**となる唯一の道である。</p>
+                    <p>覚悟なき者は、最初から来るな。だが、**「変わりたい」**という燃えるような意志を持つ者は、荒波学園の門を叩け。必ずや、お前を鉄のように鍛え上げてみせる。</p>
+                </div>
+                <!-- 校長名: テラ12 -->
+                <p class="text-right mt-8 text-xl font-bold text-gray-900 not-italic">校長 テラ12</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. 教育方針セクション (中略) -->
+    <section id="policy" class="py-16 md:py-24 bg-gray-900 text-white">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h3 class="text-4xl font-extrabold text-center mb-12 text-yellow-400">教育方針：最先端オンライン個別指導</h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                <!-- 原則 1: AI駆動型パーソナライズ -->
+                <div class="bg-gray-800 p-6 rounded-xl shadow-2xl transition duration-300 hover:bg-gray-700">
+                    <span class="text-5xl mb-3 block">🧠</span>
+                    <h4 class="text-2xl font-bold mb-3 text-blue-300">原則一：AI駆動型パーソナライズ</h4>
+                    <p class="text-gray-300">全生徒の行動ログと進捗データをAIが常時監視・分析。個人の弱点と強みを瞬時に特定し、最適な「自己克服訓練」をリアルタイムで遠隔指示する。</p>
+                </div>
+
+                <!-- 原則 2: デジタル自己管理の徹底 -->
+                <div class="bg-gray-800 p-6 rounded-xl shadow-2xl transition duration-300 hover:bg-gray-700">
+                    <span class="text-5xl mb-3 block">💻</span>
+                    <h4 class="text-2xl font-bold mb-3 text-red-300">原則二：デジタル自己管理の徹底</h4>
+                    <p class="text-gray-300">文明の利器は「甘え」ではなく「ツール」である。支給された専用端末を用い、訓練の記録、精神状態の自己評価、目標達成度を厳格に報告・管理する。</p>
+                </div>
+
+                <!-- 原則 3: 遠隔教官による個別コーチング -->
+                <div class="bg-gray-800 p-6 rounded-xl shadow-2xl transition duration-300 hover:bg-gray-700">
+                    <span class="text-5xl mb-3 block">📡</span>
+                    <h4 class="text-2xl font-bold mb-3 text-green-300">原則三：遠隔教官による個別コーチング</h4>
+                    <p class="text-gray-300">遠隔地の精鋭教官団が、常時オンライン監視体制の下、生徒一人ひとりに個別指導を行う。物理的な距離は、精神的な甘えを決して許さない。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. 訓練内容セクション (中略) - 全てオンライン形式に変更 -->
+    <section id="training" class="py-16 md:py-24 bg-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h3 class="text-4xl font-extrabold text-center mb-12 text-gray-900">荒波訓練プログラム (完全オンライン化)</h3>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- 訓練 1: デジタルサバイバル -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-blue-700">
+                    <span class="text-5xl mb-4 block text-center">⚔️</span>
+                    <h4 class="text-2xl font-bold mb-3 text-center text-blue-800">デジタルサバイバル</h4>
+                    <p class="text-gray-600 text-base">過酷な情報遮断環境下での課題解決、極限まで制限されたリソース（時間、データ）でのプログラミング訓練など。全ログを専用端末で記録。</p>
+                </div>
+                
+                <!-- 訓練 2: 極限の精神鍛錬 -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-red-700">
+                    <span class="text-5xl mb-4 block text-center">🔥</span>
+                    <h4 class="text-2xl font-bold mb-3 text-center text-red-800">極限の精神鍛錬</h4>
+                    <p class="text-gray-600 text-base">AIによる連続的な精神的負荷テスト、長時間にわたる自己分析レポートの強制作成など。精神状態は毎時間オンラインで報告・評価。</p>
+                </div>
+                
+                <!-- 訓練 3: オンライン協調戦術 -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-b-4 border-green-700">
+                    <span class="text-5xl mb-4 block text-center">🌐</span>
+                    <h4 class="text-2xl font-bold mb-3 text-center text-green-800">オンライン協調戦術</h4>
+                    <p class="text-gray-600 text-base">仮想環境下でのチームサバイバル、遠隔地チームとの強制共同作業など。任務達成度は専用システムとAI連携で評価。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- 4. Q&Aセクション (拡充) -->
+    <section id="faq" class="py-16 md:py-24 bg-gray-900 text-white">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h3 class="text-4xl font-extrabold text-center mb-12 text-yellow-400">Q&A (よくある質問)</h3>
+
+            <div class="bg-gray-800 rounded-xl shadow-2xl divide-y divide-gray-700">
+                <!-- 既存 Q1 -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q1. 荒波学園には、実際に通学する場所（学校）があるのですか？</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            A. いいえ。当学園は、肉体的・精神的な鍛錬に特化した**完全オンラインの施設**です。物理的な校舎や訓練施設は存在せず、すべての教育・訓練はデジタルプラットフォームを通じて遠隔で実施されます。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 既存 Q2 -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q2. 入校費用と期間について教えてください。</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            A. 個人の訓練プログラムや目標達成度によって期間と費用は大きく変動します。詳細な金額や期間は、まずDiscordでの**個別面談**を受けていただき、そこで明確な覚悟と資質が確認された方にのみお伝えします。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 既存 Q3 -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q3. 訓練に必要な機材はありますか？</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            A. デジタル訓練の特性上、安定した高速インターネット環境と高性能なパーソナルコンピュータが必須です。入校者には、訓練状況を記録・報告するための**専用の監視端末**が支給されます。
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 既存 Q4 -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q4. 面談なしで入校することはできますか？</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            A. いいえ。入校希望者の**「覚悟」**は、当学園が最も重要視する資質です。この覚悟を教官団が直接見極めるため、Discordを利用した個別面談は**必須の選考ステップ**となっており、面談をスキップすることはできません。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Q5. 訓練の厳しさ -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q5. 訓練の一般的な厳しさ、精神的負荷はどの程度ですか？</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            A. 極限レベルです。当学園の訓練は、生徒の精神的な限界を意図的に試すように設計されています。AIが最適な負荷を計算し、目標未達の場合には**デジタル上でのペナルティ**が即座に課されます。生半可な気持ちでは耐えられません。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Q6. 専門知識の習得 -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q6. デジタルサバイバル訓練で、具体的な専門知識やスキル（プログラミングなど）は学べますか？</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            A. 当学園の主目的は精神の鍛錬ですが、課題解決のプロセスとして、デジタル技術（プログラミング、ネットワーク解析など）を**極限状況で応用する実戦的スキル**は、嫌でも身につきます。座学ではなく、成果を求められる中で獲得するものです。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Q7. AIと教官の役割 -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q7. AI指導と教官によるコーチングの役割分担はどのようになっていますか？</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            A. AIは訓練の負荷調整、進捗管理、行動ログ解析といった**冷徹なデータ駆動型の指導**を担います。教官は、AIのデータを元に、生徒の精神的な壁を打ち破るための**個別的な心理的・戦術的なコーチング**を行います。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Q8. 一日の訓練時間 -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q8. 一日の訓練時間は決まっていますか？</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="faq-answer">
+                        <div class="faq-answer-content">
+                            A. 拘束時間は存在しませんが、与えられる課題は、睡眠時間を削ってでも達成しなければならないほどの量と難易度です。自己管理を徹底し、**自己責任**で課題に取り組んでください。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Q9. 仕事・学業との両立 -->
+                <div class="text-white">
+                    <div class="faq-question flex justify-between items-center text-lg font-bold">
+                        <span>Q9. 訓練と並行して、仕事や学業を続けることは可能ですか？</span>
+                        <svg class="w-6 h-6 transform transition-transform duration-300" fill="none" stroke="current
